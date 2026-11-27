@@ -1,19 +1,27 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
+<div class="content-card">
     <h2>My Universes</h2>
-    <a href="{% url 'universe_create' %}">Create New Universe</a>
-    
-    <ul>
+    <a href="{% url 'universe_create' %}" class="btn">Create New Universe</a>
+
+    <ul style="margin-top: 1.5rem;">
         {% for universe in universes %}
             <li>
-                <strong><a href="{% url 'universe_detail' universe.id %}">{{ universe.name }}</a></strong> (Created: {{ universe.created_at|date:"M d, Y" }})
-                <p>{{ universe.description }}</p>
+                <strong><a href="{% url 'universe_detail' universe.pk %}">{{ universe.name }}</a></strong>
+                <small style="color: var(--text-muted);"> (Created: {{ universe.created_at|date:"M d, Y" }})</small>
+                <p>{{ universe.description|default:"No description provided." }}</p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'universe_detail' universe.pk %}" class="btn">Open</a>
+                    <a href="{% url 'universe_update' universe.pk %}" class="btn btn-secondary">Edit</a>
+                    <a href="{% url 'universe_delete' universe.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete</a>
+                </div>
             </li>
         {% empty %}
-            <p>You haven't created any universes yet.</p>
+            <li>You haven't created any universes yet.</li>
         {% endfor %}
     </ul>
-    
+
     <br>
-    <a href="{% url 'dashboard_router' %}">Back to Main Dashboard</a>
+    <a href="{% url 'dashboard_router' %}" class="btn btn-secondary">Back to Main Dashboard</a>
+</div>
 {% endblock %}

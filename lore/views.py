@@ -4,59 +4,140 @@ from django.contrib import messages
 from .models import Universe, Character
 from .forms import UniverseForm, CharacterForm
 
-# Create your views here.
 
 def landing_page(request):
-    """The public homepage for LoreWeaver."""
     if request.user.is_authenticated:
         return redirect('dashboard_router')
     return render(request, 'lore/landing.html')
 
 @login_required
 def universe_list(request):
-    """READ: Displays only the Universes owned by the logged-in user."""
     universes = Universe.objects.filter(creator=request.user).order_by('-created_at')
     return render(request, 'lore/universe_list.html', {'universes': universes})
 
+
+@login_required
+def universe_detail(request, pk):
+    universe = get_object_or_404(Universe, pk=pk, creator=request.user)
+    characters = universe.characters.all().order_by('-created_at')
+    return render(request, 'lore/universe_detail.html', {
+        'universe': universe,
+        'characters': characters,
+    })
+
+
 @login_required
 def universe_create(request):
-    """CREATE: Validates input and assigns the logged-in user as the creator."""
     if request.method == 'POST':
         form = UniverseForm(request.POST)
         if form.is_valid():
             universe = form.save(commit=False)
-            universe.creator = request.user # Automatically assign the creator
+            universe.creator = request.user
             universe.save()
             messages.success(request, f"Universe '{universe.name}' created successfully!")
-            return redirect('universe_list')
+            return redirect('universe_detail', pk=universe.pk)
         else:
             messages.error(request, "Failed to create Universe. Please check the form.")
     else:
         form = UniverseForm()
-    
-    return render(request, 'lore/universe_form.html', {'form': form})
+
+    return render(request, 'lore/universe_form.html', {
+        'form': form,
+        'action': 'Create',
+    })
+
 
 @login_required
-def universe_detail(request, universe_id):
-    """READ: Displays the details of a Universe and its Characters."""
-    universe = get_object_or_404(Universe, id=universe_id, creator=request.user)
-    characters = universe.characters.all().order_by('-created_at')
-    return render(request, 'lore/universe_detail.html', {'universe': universe, 'characters': characters})
+def universe_update(request, pk):
+    universe = get_object_or_404(Universe, pk=pk, creator=request.user)
+    if request.method == 'POST':
+        form = UniverseForm(request.POST, instance=universe)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Universe '{universe.name}' updated successfully!")
+            return redirect('universe_detail', pk=universe.pk)
+        else:
+            messages.error(request, "Failed to update Universe. Please check the form.")
+    else:
+        form = UniverseForm(instance=universe)
+
+    return render(request, 'lore/universe_form.html', {
+        'form': form,
+        'universe': universe,
+        'action': 'Edit',
+    })
+
 
 @login_required
-def character_create(request, universe_id):
-    """CREATE: Adds a new character to a specific Universe."""
-    universe = get_object_or_404(Universe, id=universe_id, creator=request.user)
-    
+def universe_delete(request, pk):
+    universe = get_object_or_404(Universe, pk=pk, creator=request.user)
+    if request.method == 'POST':
+        universe_name = universe.name
+        universe.delete()
+        messages.success(request, f"Universe '{universe_name}' was deleted.")
+        return redirect('universe_list')
+
+    return render(request, 'lore/universe_delete.html', {'universe': universe})
+
+@login_required
+def character_detail(request, pk):
+    character = get_object_or_404(Character, pk=pk, universe__creator=request.user)
+    return render(request, 'lore/character_detail.html', {'character': character})
+
+
+@login_required
+def character_create(request, universe_pk):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
     if request.method == 'POST':
         form = CharacterForm(request.POST)
         if form.is_valid():
             character = form.save(commit=False)
-            character.universe = universe # Automatically assign the Universe
+            character.universe = universe
             character.save()
-            messages.success(request, f"Character '{character.name}' added successfully!")
-            return redirect('universe_detail', universe_id=universe.id)
+            messages.success(request, f"Character '{character.name}' added to '{universe.name}'!")
+            return redirect('universe_detail', pk=universe.pk)
+        else:
+            messages.error(request, "Failed to create Character. Please check the form.")
     else:
         form = CharacterForm()
-    
-    return render(request, 'lore/character_form.html', {'form': form, 'universe': universe})
+
+    return render(request, 'lore/character_form.html', {
+        'form': form,
+        'universe': universe,
+        'action': 'Create',
+    })
+
+
+@login_required
+def character_update(request, pk):
+    character = get_object_or_404(Character, pk=pk, universe__creator=request.user)
+    if request.method == 'POST':
+        form = CharacterForm(request.POST, instance=character)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Character '{character.name}' updated successfully!")
+            return redirect('character_detail', pk=character.pk)
+        else:
+            messages.error(request, "Failed to update Character. Please check the form.")
+    else:
+        form = CharacterForm(instance=character)
+
+    return render(request, 'lore/character_form.html', {
+        'form': form,
+        'universe': character.universe,
+        'character': character,
+        'action': 'Edit',
+    })
+
+
+@login_required
+def character_delete(request, pk):
+    character = get_object_or_404(Character, pk=pk, universe__creator=request.user)
+    universe_pk = character.universe.pk
+    if request.method == 'POST':
+        character_name = character.name
+        character.delete()
+        messages.success(request, f"Character '{character_name}' was deleted.")
+        return redirect('universe_detail', pk=universe_pk)
+
+    return render(request, 'lore/character_delete.html', {'character': character})

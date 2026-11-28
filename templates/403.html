@@ -1,0 +1,8 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card" style="text-align: center;">
+    <h1>403 - Access Denied</h1>
+    <p>You do not have permission to view or modify this page.</p>
+    <a href="{% url 'dashboard_router' %}" class="btn">Back to Dashboard</a>
+</div>
+{% endblock %}

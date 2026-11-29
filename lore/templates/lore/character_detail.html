@@ -1,0 +1,17 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>{{ character.name }}</h2>
+    <p><strong>Universe:</strong> <a href="{% url 'universe_detail' character.universe.pk %}">{{ character.universe.name }}</a></p>
+    <p><strong>Aliases:</strong> {{ character.aliases|default:"None" }}</p>
+    <p><strong>Role:</strong> {{ character.role|default:"Unspecified" }}</p>
+    <p><strong>Description:</strong></p>
+    <p>{{ character.description|default:"No description provided." }}</p>
+
+    <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
+        <a href="{% url 'character_update' character.pk %}" class="btn">Edit Character</a>
+        <a href="{% url 'character_delete' character.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete Character</a>
+        <a href="{% url 'universe_detail' character.universe.pk %}" class="btn btn-secondary">Back to Universe</a>
+    </div>
+</div>
+{% endblock %}

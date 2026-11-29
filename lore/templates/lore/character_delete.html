@@ -1,0 +1,12 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Delete Character</h2>
+    <p>Are you sure you want to delete <strong>{{ character.name }}</strong> from <strong>{{ character.universe.name }}</strong>?</p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" style="background-color: #DC2626;">Yes, Delete Character</button>
+        <a href="{% url 'character_detail' character.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

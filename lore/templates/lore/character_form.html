@@ -1,13 +1,16 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
 <div class="content-card">
-    <h2>Add Character to {{ universe.name }}</h2>
+    <h2>{{ action }} Character in "{{ universe.name }}"</h2>
     <form method="POST">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Save Character</button>
+        {% if character %}
+            <a href="{% url 'character_detail' character.pk %}" class="btn btn-secondary">Cancel</a>
+        {% else %}
+            <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
+        {% endif %}
     </form>
-    <br>
-    <a href="{% url 'universe_detail' universe.id %}">Cancel</a>
 </div>
 {% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Delete Universe</h2>
+    <p>Are you sure you want to delete <strong>{{ universe.name }}</strong>? This will also permanently delete all characters inside this universe.</p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" style="background-color: #DC2626;">Yes, Delete Universe</button>
+        <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

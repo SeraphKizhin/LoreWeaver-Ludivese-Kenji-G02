@@ -1,24 +1,34 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
+<div class="content-card">
     <h2>{{ universe.name }}</h2>
-    <p>{{ universe.description }}</p>
-    
+    <p>{{ universe.description|default:"No description provided." }}</p>
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+        <a href="{% url 'universe_update' universe.pk %}" class="btn btn-secondary">Edit Universe</a>
+        <a href="{% url 'universe_delete' universe.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete Universe</a>
+        <a href="{% url 'universe_list' %}" class="btn btn-secondary">All Universes</a>
+    </div>
+
     <hr>
+
     <h3>Characters</h3>
-    <a href="{% url 'character_create' universe.id %}">Add New Character</a>
-    
-    <ul>
+    <a href="{% url 'character_create' universe.pk %}" class="btn">Add Character</a>
+
+    <ul style="margin-top: 1rem;">
         {% for character in characters %}
             <li>
-                <strong>{{ character.name }}</strong> 
-                {% if character.role %}({{ character.role }}){% endif %}
-                <p>{{ character.description }}</p>
+                <strong><a href="{% url 'character_detail' character.pk %}">{{ character.name }}</a></strong>
+                {% if character.role %}<span style="color: var(--text-muted);"> — {{ character.role }}</span>{% endif %}
+                <p>{{ character.description|truncatewords:20|default:"No description yet." }}</p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'character_detail' character.pk %}" class="btn">View</a>
+                    <a href="{% url 'character_update' character.pk %}" class="btn btn-secondary">Edit</a>
+                    <a href="{% url 'character_delete' character.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete</a>
+                </div>
             </li>
         {% empty %}
-            <p>No characters exist in this universe yet.</p>
+            <li>No characters in this universe yet.</li>
         {% endfor %}
     </ul>
-    
-    <br>
-    <a href="{% url 'universe_list' %}">Back to My Universes</a>
+</div>
 {% endblock %}

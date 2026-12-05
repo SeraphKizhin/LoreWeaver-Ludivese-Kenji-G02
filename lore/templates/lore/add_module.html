@@ -1,0 +1,44 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Add Lore Module to {{ universe.name }}</h2>
+    <p style="color: var(--text-muted);">Choose an optional module or build your own custom category.</p>
+
+    <div class="features" style="margin-top: 1.5rem;">
+        <div class="feature-card">
+            <h3>History</h3>
+            <p>Track eras, wars, and historical events. Connects to any 1 lore entity.</p>
+            {% if universe.enable_history %}
+                <span class="badge">Already Added</span>
+            {% else %}
+                <form method="POST" action="{% url 'universe_enable_module' universe.pk 'history' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm">+ Enable History</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="feature-card">
+            <h3>Race</h3>
+            <p>Define species and peoples with traits, lifespan, and links to locations, factions, and histories.</p>
+            {% if universe.enable_race %}
+                <span class="badge">Already Added</span>
+            {% else %}
+                <form method="POST" action="{% url 'universe_enable_module' universe.pk 'race' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm">+ Enable Race</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="feature-card">
+            <h3>Custom Category</h3>
+            <p>Create your own lore tab (e.g., Magic Systems, Deities, Ships) with custom fields and relations.</p>
+            <a href="{% url 'custom_category_create' universe.pk %}" class="btn btn-sm">+ Create Custom</a>
+        </div>
+    </div>
+
+    <hr>
+    <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary btn-sm">&larr; Back to {{ universe.name }}</a>
+</div>
+{% endblock %}

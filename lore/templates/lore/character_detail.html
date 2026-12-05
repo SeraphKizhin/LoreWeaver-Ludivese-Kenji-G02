@@ -1,17 +1,40 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
 <div class="content-card">
-    <h2>{{ character.name }}</h2>
-    <p><strong>Universe:</strong> <a href="{% url 'universe_detail' character.universe.pk %}">{{ character.universe.name }}</a></p>
-    <p><strong>Aliases:</strong> {{ character.aliases|default:"None" }}</p>
-    <p><strong>Role:</strong> {{ character.role|default:"Unspecified" }}</p>
-    <p><strong>Description:</strong></p>
-    <p>{{ character.description|default:"No description provided." }}</p>
+    <div class="detail-hero">
+        {% if character.image_data %}
+            <img src="{{ character.image_data }}" alt="{{ character.name }}" class="detail-image">
+        {% endif %}
+        <div style="flex: 1; min-width: 240px;">
+            <span class="badge">Character</span>
+            {% if character.role %}<span class="badge">{{ character.role }}</span>{% endif %}
+            <h2 style="margin-top: 0.5rem;">{{ character.name }}</h2>
+            {% if character.aliases %}
+                <p><strong>Aliases:</strong> {{ character.aliases }}</p>
+            {% endif %}
+            <p><strong>Universe:</strong> <a href="{% url 'universe_detail' character.universe.pk %}">{{ character.universe.name }}</a></p>
+            <p style="white-space: pre-line;">{{ character.description|default:"No description provided." }}</p>
 
-    <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
-        <a href="{% url 'character_update' character.pk %}" class="btn">Edit Character</a>
-        <a href="{% url 'character_delete' character.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete Character</a>
-        <a href="{% url 'universe_detail' character.universe.pk %}" class="btn btn-secondary">Back to Universe</a>
+            <div class="relation-section">
+                <h3 style="margin-top: 0;">Connected Lore</h3>
+                {% for rel_label, target_type, rel_items in relations %}
+                    <div class="relation-group">
+                        <strong>{{ rel_label }}:</strong>
+                        {% for obj in rel_items %}
+                            <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                        {% empty %}
+                            <span style="color: var(--text-muted);">None</span>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
+                <a href="{% url 'character_update' character.pk %}" class="btn btn-sm">Edit</a>
+                <a href="{% url 'character_delete' character.pk %}" class="btn btn-danger btn-sm">Delete</a>
+                <a href="{% url 'universe_detail' character.universe.pk %}" class="btn btn-secondary btn-sm">Back to Universe</a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

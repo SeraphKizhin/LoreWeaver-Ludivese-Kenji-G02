@@ -1,16 +1,20 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
 <div class="content-card">
-    <h2>{{ action }} Character in "{{ universe.name }}"</h2>
-    <form method="POST">
+    <h2>{{ action }} Character in {{ universe.name }}</h2>
+
+    {% if character and character.image_data %}
+        <div class="image-preview-box">
+            <strong>Current Image:</strong>
+            <img src="{{ character.image_data }}" alt="{{ character.name }}">
+        </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Save Character</button>
-        {% if character %}
-            <a href="{% url 'character_detail' character.pk %}" class="btn btn-secondary">Cancel</a>
-        {% else %}
-            <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
-        {% endif %}
+        <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
     </form>
 </div>
 {% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <div class="detail-hero">
+        {% if entry.image_data %}
+            <img src="{{ entry.image_data }}" alt="{{ entry.name }}" class="detail-image">
+        {% endif %}
+        <div style="flex: 1; min-width: 240px;">
+            <span class="badge">{{ category.name }}</span>
+            <h2 style="margin-top: 0.5rem;">{{ entry.name }}</h2>
+
+            <p><strong>Universe:</strong> <a href="{% url 'universe_detail' universe.pk %}">{{ universe.name }}</a></p>
+
+            {% for label, value in details %}
+                <p style="white-space: pre-line;"><strong>{{ label }}:</strong> {{ value }}</p>
+            {% endfor %}
+
+            {% if relations %}
+            <div class="relation-section">
+                <h3 style="margin-top: 0;">Connected Lore</h3>
+                {% for rel_label, target_type, rel_items in relations %}
+                    <div class="relation-group">
+                        <strong>{{ rel_label }}:</strong>
+                        {% for obj in rel_items %}
+                            {% if target_type == 'character' %}
+                                <a href="{% url 'character_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% else %}
+                                <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% endif %}
+                        {% empty %}
+                            <span style="color: var(--text-muted);">None</span>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
+                <a href="{% url 'custom_entry_update' entry.pk %}" class="btn btn-sm">Edit</a>
+                <a href="{% url 'custom_entry_delete' entry.pk %}" class="btn btn-danger btn-sm">Delete</a>
+                <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary btn-sm">Back to Universe</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Create Custom Lore Category in {{ universe.name }}</h2>
+    <p style="color: var(--text-muted);">Choose a name, pick which fillable fields to include, and select which lore entities it can connect to.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Create Category</button>
+        <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

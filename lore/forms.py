@@ -2,7 +2,35 @@ import base64
 from io import BytesIO
 from PIL import Image
 from django import forms
-from .models import Universe, Character, Location, Faction, Monster, Item
+from .models import (
+    Universe, Character, Location, Faction, Monster, Item,
+    Race, History, CustomCategory, CustomEntry
+)
+
+
+CUSTOM_FIELD_CHOICES = [
+    ('Description', 'Description (Long Text)'),
+    ('Region', 'Region'),
+    ('Climate', 'Climate'),
+    ('Era', 'Era / Timeline'),
+    ('Alignment', 'Alignment'),
+    ('Leader', 'Leader'),
+    ('Traits', 'Traits / Abilities'),
+    ('Type', 'Type / Category'),
+    ('Rarity', 'Rarity'),
+    ('Habitat', 'Habitat'),
+    ('Notes', 'Additional Notes (Long Text)'),
+]
+
+CUSTOM_RELATION_CHOICES = [
+    ('character', 'Characters'),
+    ('location', 'Locations'),
+    ('faction', 'Factions'),
+    ('monster', 'Monsters'),
+    ('item', 'Items'),
+    ('race', 'Races'),
+    ('history', 'Histories'),
+]
 
 
 class UniverseForm(forms.ModelForm):
@@ -51,7 +79,7 @@ class BaseLoreEntityForm(forms.ModelForm):
         if len(name) < 2:
             raise forms.ValidationError(f"{label} name must be at least 2 non-space characters.")
 
-        if self.universe:
+        if self.universe and hasattr(self._meta.model, 'universe'):
             qs = self._meta.model.objects.filter(universe=self.universe, name__iexact=name)
             if self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
@@ -68,13 +96,10 @@ class BaseLoreEntityForm(forms.ModelForm):
     def _save_reverse_m2m(self, instance):
         pass
 
-    def save(self, commit=True):
-        instance = super().save(commit=False)
+    def _process_image(self, instance):
         image_file = self.cleaned_data.get('image_file')
-
         if self.cleaned_data.get('remove_image'):
             instance.image_data = None
-
         if image_file:
             img = Image.open(image_file)
             img.thumbnail((600, 600))
@@ -89,6 +114,10 @@ class BaseLoreEntityForm(forms.ModelForm):
                 mime = 'image/jpeg'
             encoded = base64.b64encode(buffer.getvalue()).decode('utf-8')
             instance.image_data = f"data:{mime};base64,{encoded}"
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        self._process_image(instance)
 
         old_save_m2m = self.save_m2m
 
@@ -216,3 +245,240 @@ class ItemForm(BaseLoreEntityForm):
     class Meta:
         model = Item
         fields = ['name', 'item_type', 'rarity', 'description']
+
+
+class RaceForm(BaseLoreEntityForm):
+    histories = forms.ModelMultipleChoiceField(
+        queryset=History.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Histories"
+    )
+
+    class Meta:
+        model = Race
+        fields = ['name', 'traits', 'lifespan', 'description', 'locations', 'factions', 'characters', 'monsters']
+        widgets = {
+            'locations': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'factions': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'characters': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'monsters': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.universe:
+            self.fields['locations'].queryset = Location.objects.filter(universe=self.universe).order_by('name')
+            self.fields['factions'].queryset = Faction.objects.filter(universe=self.universe).order_by('name')
+            self.fields['characters'].queryset = Character.objects.filter(universe=self.universe).order_by('name')
+            self.fields['monsters'].queryset = Monster.objects.filter(universe=self.universe).order_by('name')
+            self.fields['histories'].queryset = History.objects.filter(universe=self.universe).order_by('name')
+        if self.instance and self.instance.pk:
+            self.fields['histories'].initial = self.instance.histories.all()
+
+    def _save_reverse_m2m(self, instance):
+        selected_histories = self.cleaned_data.get('histories', [])
+        instance.histories.exclude(pk__in=selected_histories).update(connected_race=None)
+        for h in selected_histories:
+            h.connected_character = None
+            h.connected_location = None
+            h.connected_faction = None
+            h.connected_monster = None
+            h.connected_item = None
+            h.connected_race = instance
+            h.save()
+
+
+class HistoryForm(BaseLoreEntityForm):
+    connected_target = forms.ChoiceField(
+        required=False,
+        label="Connected Entity (Max 1)",
+        help_text="A History entry can connect to at most one Lore entity."
+    )
+
+    class Meta:
+        model = History
+        fields = ['name', 'era', 'description']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = [('', '--- None ---')]
+        if self.universe:
+            groups = [
+                ('Characters', 'character', Character.objects.filter(universe=self.universe).order_by('name')),
+                ('Locations', 'location', Location.objects.filter(universe=self.universe).order_by('name')),
+                ('Factions', 'faction', Faction.objects.filter(universe=self.universe).order_by('name')),
+                ('Monsters', 'monster', Monster.objects.filter(universe=self.universe).order_by('name')),
+                ('Items', 'item', Item.objects.filter(universe=self.universe).order_by('name')),
+                ('Races', 'race', Race.objects.filter(universe=self.universe).order_by('name')),
+            ]
+            for group_label, prefix, qs in groups:
+                group_opts = [(f"{prefix}:{obj.pk}", obj.name) for obj in qs]
+                if group_opts:
+                    choices.append((group_label, group_opts))
+        self.fields['connected_target'].choices = choices
+
+        if self.instance and self.instance.pk:
+            target = self.instance.get_connected_target()
+            if target:
+                etype, _, obj = target
+                self.fields['connected_target'].initial = f"{etype}:{obj.pk}"
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.connected_character = None
+        instance.connected_location = None
+        instance.connected_faction = None
+        instance.connected_monster = None
+        instance.connected_item = None
+        instance.connected_race = None
+
+        target = self.cleaned_data.get('connected_target')
+        if target and ':' in target and self.universe:
+            etype, pk_str = target.split(':', 1)
+            pk = int(pk_str)
+            if etype == 'character':
+                instance.connected_character = Character.objects.filter(pk=pk, universe=self.universe).first()
+            elif etype == 'location':
+                instance.connected_location = Location.objects.filter(pk=pk, universe=self.universe).first()
+            elif etype == 'faction':
+                instance.connected_faction = Faction.objects.filter(pk=pk, universe=self.universe).first()
+            elif etype == 'monster':
+                instance.connected_monster = Monster.objects.filter(pk=pk, universe=self.universe).first()
+            elif etype == 'item':
+                instance.connected_item = Item.objects.filter(pk=pk, universe=self.universe).first()
+            elif etype == 'race':
+                instance.connected_race = Race.objects.filter(pk=pk, universe=self.universe).first()
+
+        if commit:
+            instance.save()
+        return instance
+
+
+class CustomCategoryForm(forms.ModelForm):
+    selected_fields = forms.MultipleChoiceField(
+        choices=CUSTOM_FIELD_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Fillable Fields"
+    )
+    extra_fields = forms.CharField(
+        required=False,
+        label="Additional Custom Fields (Optional)",
+        help_text="Comma-separated field names, e.g.: Power Level, Origin, Weaknesses"
+    )
+    selected_relations = forms.MultipleChoiceField(
+        choices=CUSTOM_RELATION_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Connect To Relations"
+    )
+
+    class Meta:
+        model = CustomCategory
+        fields = ['name']
+
+    def __init__(self, *args, **kwargs):
+        self.universe = kwargs.pop('universe', None)
+        super().__init__(*args, **kwargs)
+
+    def clean_name(self):
+        name = self.cleaned_data.get('name', '').strip()
+        if len(name) < 2:
+            raise forms.ValidationError("Category name must be at least 2 non-space characters.")
+        if self.universe:
+            qs = CustomCategory.objects.filter(universe=self.universe, name__iexact=name)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError("A custom category with this name already exists in this Universe.")
+        return name
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        fields_list = list(self.cleaned_data.get('selected_fields', []))
+        extra = self.cleaned_data.get('extra_fields', '')
+        for item in extra.split(','):
+            cleaned = item.strip()
+            if cleaned and cleaned not in fields_list:
+                fields_list.append(cleaned)
+        instance.fields_config = fields_list
+        instance.relations_config = list(self.cleaned_data.get('selected_relations', []))
+        if commit:
+            instance.save()
+        return instance
+
+
+class CustomEntryForm(BaseLoreEntityForm):
+    RELATION_FIELD_MAP = {
+        'character': ('characters', Character),
+        'location': ('locations', Location),
+        'faction': ('factions', Faction),
+        'monster': ('monsters', Monster),
+        'item': ('items', Item),
+        'race': ('races', Race),
+        'history': ('histories', History),
+    }
+
+    class Meta:
+        model = CustomEntry
+        fields = ['name', 'characters', 'locations', 'factions', 'monsters', 'items', 'races', 'histories']
+        widgets = {
+            'characters': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'locations': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'factions': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'monsters': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'items': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'races': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'histories': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.category = kwargs.pop('category')
+        kwargs['universe'] = self.category.universe
+        super().__init__(*args, **kwargs)
+
+        # Dynamically add custom fillable fields
+        existing_values = self.instance.field_values if (self.instance and self.instance.pk) else {}
+        for idx, field_label in enumerate(self.category.fields_config):
+            key = f"custom_field_{idx}"
+            is_long = field_label.lower() in ('description', 'notes', 'lore', 'backstory', 'summary')
+            self.fields[key] = forms.CharField(
+                required=False,
+                label=field_label,
+                initial=existing_values.get(field_label, ''),
+                widget=forms.Textarea(attrs={'rows': 3}) if is_long else forms.TextInput()
+            )
+
+        # Keep only the relations enabled for this CustomCategory
+        enabled_relations = set(self.category.relations_config)
+        for rel_key, (model_field, model_cls) in self.RELATION_FIELD_MAP.items():
+            if rel_key in enabled_relations:
+                self.fields[model_field].queryset = model_cls.objects.filter(
+                    universe=self.universe
+                ).order_by('name')
+            else:
+                self.fields.pop(model_field, None)
+
+    def clean_name(self):
+        name = self.cleaned_data.get('name', '').strip()
+        if len(name) < 2:
+            raise forms.ValidationError("Name must be at least 2 non-space characters.")
+        qs = CustomEntry.objects.filter(category=self.category, name__iexact=name)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError(f"An entry with this name already exists in {self.category.name}.")
+        return name
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        values = {}
+        for idx, field_label in enumerate(self.category.fields_config):
+            key = f"custom_field_{idx}"
+            values[field_label] = self.cleaned_data.get(key, '').strip()
+        instance.field_values = values
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance

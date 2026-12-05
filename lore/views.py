@@ -5,10 +5,14 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
-from .models import Universe, Character, Location, Faction, Monster, Item
+from .models import (
+    Universe, Character, Location, Faction, Monster, Item,
+    Race, History, CustomCategory, CustomEntry
+)
 from .forms import (
-    UniverseForm, CharacterForm, LocationForm,
-    FactionForm, MonsterForm, ItemForm
+    UniverseForm, CharacterForm, LocationForm, FactionForm,
+    MonsterForm, ItemForm, RaceForm, HistoryForm,
+    CustomCategoryForm, CustomEntryForm
 )
 
 
@@ -63,6 +67,26 @@ ENTITY_CONFIG = {
             ('Monsters', 'monsters', 'monster'),
         ],
     },
+    'race': {
+        'model': Race,
+        'form': RaceForm,
+        'label': 'Race',
+        'plural': 'Races',
+        'fields': [('Traits', 'traits'), ('Lifespan', 'lifespan')],
+        'relations': [
+            ('Histories', 'histories', 'history'),
+            ('Locations', 'locations', 'location'),
+            ('Factions', 'factions', 'faction'),
+        ],
+    },
+    'history': {
+        'model': History,
+        'form': HistoryForm,
+        'label': 'History',
+        'plural': 'Histories',
+        'fields': [('Era', 'era')],
+        'relations': [],
+    },
 }
 
 
@@ -104,7 +128,8 @@ def universe_list(request):
 def universe_detail(request, pk):
     universe = get_object_or_404(
         Universe.objects.select_related('creator').prefetch_related(
-            'characters', 'locations', 'factions', 'monsters', 'items'
+            'characters', 'locations', 'factions', 'monsters', 'items',
+            'races', 'histories', 'custom_categories__entries'
         ),
         pk=pk,
         creator=request.user,
@@ -116,6 +141,9 @@ def universe_detail(request, pk):
         'factions': universe.factions.all().order_by('-created_at'),
         'monsters': universe.monsters.all().order_by('-created_at'),
         'items': universe.items.all().order_by('-created_at'),
+        'races': universe.races.all().order_by('-created_at'),
+        'histories': universe.histories.all().order_by('-created_at'),
+        'custom_categories': universe.custom_categories.all().order_by('created_at'),
     })
 
 
@@ -136,10 +164,7 @@ def universe_create(request):
     else:
         form = UniverseForm(user=request.user)
 
-    return render(request, 'lore/universe_form.html', {
-        'form': form,
-        'action': 'Create',
-    })
+    return render(request, 'lore/universe_form.html', {'form': form, 'action': 'Create'})
 
 
 @login_required
@@ -158,11 +183,7 @@ def universe_update(request, pk):
     else:
         form = UniverseForm(instance=universe, user=request.user)
 
-    return render(request, 'lore/universe_form.html', {
-        'form': form,
-        'universe': universe,
-        'action': 'Edit',
-    })
+    return render(request, 'lore/universe_form.html', {'form': form, 'universe': universe, 'action': 'Edit'})
 
 
 @login_required
@@ -177,6 +198,74 @@ def universe_delete(request, pk):
         return redirect('universe_list')
 
     return render(request, 'lore/universe_delete.html', {'universe': universe})
+
+@login_required
+@creator_required
+def universe_add_module(request, universe_pk):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    return render(request, 'lore/add_module.html', {'universe': universe})
+
+
+@login_required
+@creator_required
+def universe_enable_module(request, universe_pk, module_name):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    if request.method == 'POST':
+        with transaction.atomic():
+            if module_name == 'history':
+                universe.enable_history = True
+                universe.save()
+                messages.success(request, "History tab added to your Universe!")
+            elif module_name == 'race':
+                universe.enable_race = True
+                universe.save()
+                messages.success(request, "Race tab added to your Universe!")
+            else:
+                raise Http404("Unknown module.")
+    return redirect('universe_detail', pk=universe.pk)
+
+
+@login_required
+@creator_required
+def custom_category_create(request, universe_pk):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    if request.method == 'POST':
+        form = CustomCategoryForm(request.POST, universe=universe)
+        if form.is_valid():
+            with transaction.atomic():
+                category = form.save(commit=False)
+                category.universe = universe
+                category.save()
+            messages.success(request, f"Custom category '{category.name}' added!")
+            return redirect('universe_detail', pk=universe.pk)
+        else:
+            messages.error(request, "Failed to create custom category. Please fix the errors below.")
+    else:
+        form = CustomCategoryForm(universe=universe)
+
+    return render(request, 'lore/custom_category_form.html', {
+        'form': form,
+        'universe': universe,
+    })
+
+
+@login_required
+@creator_required
+def custom_category_delete(request, pk):
+    category = get_object_or_404(
+        CustomCategory.objects.select_related('universe'),
+        pk=pk,
+        universe__creator=request.user,
+    )
+    universe_pk = category.universe.pk
+    if request.method == 'POST':
+        with transaction.atomic():
+            cat_name = category.name
+            category.delete()
+        messages.success(request, f"Custom category '{cat_name}' was deleted.")
+        return redirect('universe_detail', pk=universe_pk)
+
+    return render(request, 'lore/custom_category_delete.html', {'category': category})
 
 @login_required
 @creator_required
@@ -215,11 +304,7 @@ def character_create(request, universe_pk):
     else:
         form = CharacterForm(universe=universe)
 
-    return render(request, 'lore/character_form.html', {
-        'form': form,
-        'universe': universe,
-        'action': 'Create',
-    })
+    return render(request, 'lore/character_form.html', {'form': form, 'universe': universe, 'action': 'Create'})
 
 
 @login_required
@@ -282,10 +367,20 @@ def entity_detail(request, entity_type, pk):
         for label, field_name in config['fields']
         if getattr(entity, field_name)
     ]
-    relations = [
-        (rel_label, target_type, getattr(entity, attr_name).all().order_by('name'))
-        for rel_label, attr_name, target_type in config['relations']
-    ]
+
+    if entity_type == 'history':
+        target = entity.get_connected_target()
+        if target:
+            target_type, target_label, target_obj = target
+            relations = [(f'Connected {target_label}', target_type, [target_obj])]
+        else:
+            relations = [('Connected Entity', 'none', [])]
+    else:
+        relations = [
+            (rel_label, target_type, getattr(entity, attr_name).all().order_by('name'))
+            for rel_label, attr_name, target_type in config['relations']
+        ]
+
     return render(request, 'lore/entity_detail.html', {
         'entity': entity,
         'entity_type': entity_type,
@@ -380,4 +475,124 @@ def entity_delete(request, entity_type, pk):
         'entity': entity,
         'entity_type': entity_type,
         'entity_label': config['label'],
+    })
+
+CUSTOM_RELATION_DISPLAY = [
+    ('character', 'Characters', 'characters'),
+    ('location', 'Locations', 'locations'),
+    ('faction', 'Factions', 'factions'),
+    ('monster', 'Monsters', 'monsters'),
+    ('item', 'Items', 'items'),
+    ('race', 'Races', 'races'),
+    ('history', 'Histories', 'histories'),
+]
+
+
+@login_required
+@creator_required
+def custom_entry_detail(request, pk):
+    entry = get_object_or_404(
+        CustomEntry.objects.select_related('category__universe'),
+        pk=pk,
+        category__universe__creator=request.user,
+    )
+    details = [
+        (label, entry.field_values.get(label, ''))
+        for label in entry.category.fields_config
+        if entry.field_values.get(label, '')
+    ]
+    enabled_relations = set(entry.category.relations_config)
+    relations = [
+        (rel_label, rel_key, getattr(entry, attr_name).all().order_by('name'))
+        for rel_key, rel_label, attr_name in CUSTOM_RELATION_DISPLAY
+        if rel_key in enabled_relations
+    ]
+    return render(request, 'lore/custom_entry_detail.html', {
+        'entry': entry,
+        'category': entry.category,
+        'universe': entry.category.universe,
+        'details': details,
+        'relations': relations,
+    })
+
+
+@login_required
+@creator_required
+def custom_entry_create(request, category_pk):
+    category = get_object_or_404(
+        CustomCategory.objects.select_related('universe'),
+        pk=category_pk,
+        universe__creator=request.user,
+    )
+    if request.method == 'POST':
+        form = CustomEntryForm(request.POST, request.FILES, category=category)
+        if form.is_valid():
+            with transaction.atomic():
+                entry = form.save(commit=False)
+                entry.category = category
+                entry.save()
+                form.save_m2m()
+            messages.success(request, f"{category.name} entry '{entry.name}' created!")
+            return redirect('universe_detail', pk=category.universe.pk)
+        else:
+            messages.error(request, f"Failed to create {category.name} entry. Please fix the errors below.")
+    else:
+        form = CustomEntryForm(category=category)
+
+    return render(request, 'lore/custom_entry_form.html', {
+        'form': form,
+        'category': category,
+        'universe': category.universe,
+        'action': 'Create',
+    })
+
+
+@login_required
+@creator_required
+def custom_entry_update(request, pk):
+    entry = get_object_or_404(
+        CustomEntry.objects.select_related('category__universe'),
+        pk=pk,
+        category__universe__creator=request.user,
+    )
+    if request.method == 'POST':
+        form = CustomEntryForm(request.POST, request.FILES, instance=entry, category=entry.category)
+        if form.is_valid():
+            with transaction.atomic():
+                form.save()
+            messages.success(request, f"'{entry.name}' updated successfully!")
+            return redirect('custom_entry_detail', pk=entry.pk)
+        else:
+            messages.error(request, "Failed to update entry. Please fix the errors below.")
+    else:
+        form = CustomEntryForm(instance=entry, category=entry.category)
+
+    return render(request, 'lore/custom_entry_form.html', {
+        'form': form,
+        'entry': entry,
+        'category': entry.category,
+        'universe': entry.category.universe,
+        'action': 'Edit',
+    })
+
+
+@login_required
+@creator_required
+def custom_entry_delete(request, pk):
+    entry = get_object_or_404(
+        CustomEntry.objects.select_related('category__universe'),
+        pk=pk,
+        category__universe__creator=request.user,
+    )
+    universe_pk = entry.category.universe.pk
+    if request.method == 'POST':
+        with transaction.atomic():
+            entry_name = entry.name
+            entry.delete()
+        messages.success(request, f"'{entry_name}' was deleted.")
+        return redirect('universe_detail', pk=universe_pk)
+
+    return render(request, 'lore/custom_entry_delete.html', {
+        'entry': entry,
+        'category': entry.category,
     })

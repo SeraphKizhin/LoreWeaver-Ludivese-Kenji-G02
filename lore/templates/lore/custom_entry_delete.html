@@ -1,0 +1,13 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Delete {{ category.name }} Entry</h2>
+    <p>Are you sure you want to permanently delete <strong>{{ entry.name }}</strong>?</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <a href="{% url 'custom_entry_detail' entry.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

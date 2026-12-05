@@ -32,6 +32,8 @@ class Character(models.Model):
     role = models.CharField(max_length=100, blank=True, null=True, help_text="e.g., Protagonist, Antagonist, Supporting")
     description = models.TextField(blank=True, null=True)
     image_data = models.TextField(blank=True, null=True)
+    factions = models.ManyToManyField('Faction', blank=True, related_name='characters')
+    items = models.ManyToManyField('Item', blank=True, related_name='characters')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -54,6 +56,8 @@ class Location(models.Model):
     climate = models.CharField(max_length=100, blank=True, null=True, help_text="e.g., Tundra, Tropical, Volcanic")
     description = models.TextField(blank=True, null=True)
     image_data = models.TextField(blank=True, null=True)
+    factions = models.ManyToManyField('Faction', blank=True, related_name='locations')
+    items = models.ManyToManyField('Item', blank=True, related_name='locations')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -76,6 +80,7 @@ class Faction(models.Model):
     leader = models.CharField(max_length=150, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     image_data = models.TextField(blank=True, null=True)
+    items = models.ManyToManyField('Item', blank=True, related_name='factions')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -105,6 +110,9 @@ class Monster(models.Model):
     habitat = models.CharField(max_length=150, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     image_data = models.TextField(blank=True, null=True)
+    locations = models.ManyToManyField('Location', blank=True, related_name='monsters')
+    factions = models.ManyToManyField('Faction', blank=True, related_name='monsters')
+    items = models.ManyToManyField('Item', blank=True, related_name='monsters')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

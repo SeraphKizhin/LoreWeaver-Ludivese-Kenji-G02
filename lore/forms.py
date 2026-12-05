@@ -61,10 +61,12 @@ class BaseLoreEntityForm(forms.ModelForm):
 
     def clean_image_file(self):
         image = self.cleaned_data.get('image_file')
-        if image:
-            if image.size > 5 * 1024 * 1024:
-                raise forms.ValidationError("Image file must be 5MB or smaller.")
+        if image and image.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Image file must be 5MB or smaller.")
         return image
+
+    def _save_reverse_m2m(self, instance):
+        pass
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -88,33 +90,126 @@ class BaseLoreEntityForm(forms.ModelForm):
             encoded = base64.b64encode(buffer.getvalue()).decode('utf-8')
             instance.image_data = f"data:{mime};base64,{encoded}"
 
+        old_save_m2m = self.save_m2m
+
+        def custom_save_m2m():
+            old_save_m2m()
+            self._save_reverse_m2m(instance)
+
+        self.save_m2m = custom_save_m2m
+
         if commit:
             instance.save()
+            self.save_m2m()
         return instance
 
 
 class CharacterForm(BaseLoreEntityForm):
     class Meta:
         model = Character
-        fields = ['name', 'aliases', 'role', 'description']
+        fields = ['name', 'aliases', 'role', 'description', 'factions', 'items']
+        widgets = {
+            'factions': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'items': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.universe:
+            self.fields['factions'].queryset = Faction.objects.filter(universe=self.universe).order_by('name')
+            self.fields['items'].queryset = Item.objects.filter(universe=self.universe).order_by('name')
 
 
 class LocationForm(BaseLoreEntityForm):
+    monsters = forms.ModelMultipleChoiceField(
+        queryset=Monster.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Monsters"
+    )
+
     class Meta:
         model = Location
-        fields = ['name', 'region', 'climate', 'description']
+        fields = ['name', 'region', 'climate', 'description', 'factions', 'items']
+        widgets = {
+            'factions': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'items': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.universe:
+            self.fields['factions'].queryset = Faction.objects.filter(universe=self.universe).order_by('name')
+            self.fields['monsters'].queryset = Monster.objects.filter(universe=self.universe).order_by('name')
+            self.fields['items'].queryset = Item.objects.filter(universe=self.universe).order_by('name')
+        if self.instance and self.instance.pk:
+            self.fields['monsters'].initial = self.instance.monsters.all()
+
+    def _save_reverse_m2m(self, instance):
+        instance.monsters.set(self.cleaned_data.get('monsters', []))
 
 
 class FactionForm(BaseLoreEntityForm):
+    locations = forms.ModelMultipleChoiceField(
+        queryset=Location.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Locations"
+    )
+    characters = forms.ModelMultipleChoiceField(
+        queryset=Character.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Characters"
+    )
+    monsters = forms.ModelMultipleChoiceField(
+        queryset=Monster.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        label="Monsters"
+    )
+
     class Meta:
         model = Faction
-        fields = ['name', 'alignment', 'leader', 'description']
+        fields = ['name', 'alignment', 'leader', 'description', 'items']
+        widgets = {
+            'items': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.universe:
+            self.fields['locations'].queryset = Location.objects.filter(universe=self.universe).order_by('name')
+            self.fields['characters'].queryset = Character.objects.filter(universe=self.universe).order_by('name')
+            self.fields['monsters'].queryset = Monster.objects.filter(universe=self.universe).order_by('name')
+            self.fields['items'].queryset = Item.objects.filter(universe=self.universe).order_by('name')
+        if self.instance and self.instance.pk:
+            self.fields['locations'].initial = self.instance.locations.all()
+            self.fields['characters'].initial = self.instance.characters.all()
+            self.fields['monsters'].initial = self.instance.monsters.all()
+
+    def _save_reverse_m2m(self, instance):
+        instance.locations.set(self.cleaned_data.get('locations', []))
+        instance.characters.set(self.cleaned_data.get('characters', []))
+        instance.monsters.set(self.cleaned_data.get('monsters', []))
 
 
 class MonsterForm(BaseLoreEntityForm):
     class Meta:
         model = Monster
-        fields = ['name', 'species', 'threat_level', 'habitat', 'description']
+        fields = ['name', 'species', 'threat_level', 'habitat', 'description', 'locations', 'factions', 'items']
+        widgets = {
+            'locations': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'factions': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+            'items': forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.universe:
+            self.fields['locations'].queryset = Location.objects.filter(universe=self.universe).order_by('name')
+            self.fields['factions'].queryset = Faction.objects.filter(universe=self.universe).order_by('name')
+            self.fields['items'].queryset = Item.objects.filter(universe=self.universe).order_by('name')
 
 
 class ItemForm(BaseLoreEntityForm):

@@ -16,6 +16,24 @@
             <p><strong>Universe:</strong> <a href="{% url 'universe_detail' entity.universe.pk %}">{{ entity.universe.name }}</a></p>
             <p style="white-space: pre-line;">{{ entity.description|default:"No description provided." }}</p>
 
+            <div class="relation-section">
+                <h3 style="margin-top: 0;">Connected Lore</h3>
+                {% for rel_label, target_type, rel_items in relations %}
+                    <div class="relation-group">
+                        <strong>{{ rel_label }}:</strong>
+                        {% for obj in rel_items %}
+                            {% if target_type == 'character' %}
+                                <a href="{% url 'character_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% else %}
+                                <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% endif %}
+                        {% empty %}
+                            <span style="color: var(--text-muted);">None</span>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
             <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
                 <a href="{% url 'entity_update' entity_type entity.pk %}" class="btn btn-sm">Edit</a>
                 <a href="{% url 'entity_delete' entity_type entity.pk %}" class="btn btn-danger btn-sm">Delete</a>

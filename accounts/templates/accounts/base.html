@@ -41,7 +41,7 @@
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1000px;
             margin: 2rem auto;
             padding: 0 1rem;
         }
@@ -91,6 +91,10 @@
         .btn-secondary:hover {
             background-color: var(--bg-color);
         }
+
+        .btn-danger { background-color: #DC2626; color: white; }
+        .btn-danger:hover { background-color: #B91C1C; }
+        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.875rem; }
 
         .landing-container {
             text-align: center;
@@ -151,7 +155,7 @@
 
         .messages {
             margin: 1rem auto;
-            max-width: 800px;
+            max-width: 1000px;
         }
         
         .messages li {
@@ -162,12 +166,6 @@
         }
         .messages .success { border-color: #10B981; background: #ECFDF5; }
         .messages .error { border-color: #EF4444; background: #FEF2F2; }
-
-        .container { max-width: 1000px; }
-
-        .btn-danger { background-color: #DC2626; color: white; }
-        .btn-danger:hover { background-color: #B91C1C; }
-        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.875rem; }
 
         .header-row {
             display: flex;
@@ -283,6 +281,46 @@
             border-radius: 4px;
             display: block;
             margin-top: 0.5rem;
+        }
+        .relation-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1.25rem;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-color);
+            margin-top: 0.25rem;
+        }
+        .relation-checkboxes label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            font-weight: normal;
+        }
+        .relation-section {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+        .relation-group {
+            margin-bottom: 0.75rem;
+        }
+        .relation-pill {
+            display: inline-block;
+            background: #EEF2FF;
+            color: var(--primary);
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            margin: 0.2rem 0.35rem 0.2rem 0;
+        }
+        .relation-pill:hover {
+            background: var(--primary);
+            color: white;
         }
     </style>
 </head>
@@ -296,127 +334,6 @@
             </div>
         {% endif %}
     </nav>
-        .container { max-width: 1000px; }
-
-        .btn-danger { background-color: #DC2626; color: white; }
-        .btn-danger:hover { background-color: #B91C1C; }
-        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.875rem; }
-
-        .header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-
-        .badge {
-            display: inline-block;
-            background: #EEF2FF;
-            color: var(--primary);
-            padding: 0.2rem 0.6rem;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            margin-right: 0.4rem;
-            margin-bottom: 0.4rem;
-        }
-
-        .tab-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin: 1.5rem 0;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
-        }
-
-        .tab-btn {
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid transparent;
-            font-weight: 600;
-        }
-        .tab-btn:hover { background: #EEF2FF; color: var(--primary); }
-        .tab-btn.active { background: var(--primary); color: white; }
-
-        .entity-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 1.25rem;
-            margin-top: 1rem;
-        }
-
-        .entity-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .entity-thumb {
-            width: 100%;
-            height: 160px;
-            object-fit: cover;
-            background: #F3F4F6;
-        }
-
-        .entity-placeholder {
-            width: 100%;
-            height: 160px;
-            background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.25rem;
-            font-weight: bold;
-        }
-
-        .entity-card-body {
-            padding: 1rem;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .entity-card-body h4 { margin: 0 0 0.25rem 0; }
-        .entity-meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem; }
-
-        .detail-hero {
-            display: flex;
-            gap: 2rem;
-            flex-wrap: wrap;
-            align-items: flex-start;
-        }
-
-        .detail-image {
-            max-width: 300px;
-            width: 100%;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            object-fit: cover;
-        }
-
-        .image-preview-box {
-            margin: 1rem 0;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            display: inline-block;
-            background: var(--bg-color);
-        }
-        .image-preview-box img {
-            max-width: 180px;
-            border-radius: 4px;
-            display: block;
-            margin-top: 0.5rem;
-        }
 
     <div class="container">
         {% if messages %}

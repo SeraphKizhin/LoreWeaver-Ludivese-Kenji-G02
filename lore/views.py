@@ -19,6 +19,11 @@ ENTITY_CONFIG = {
         'label': 'Location',
         'plural': 'Locations',
         'fields': [('Region', 'region'), ('Climate', 'climate')],
+        'relations': [
+            ('Factions', 'factions', 'faction'),
+            ('Monsters', 'monsters', 'monster'),
+            ('Items', 'items', 'item'),
+        ],
     },
     'faction': {
         'model': Faction,
@@ -26,6 +31,12 @@ ENTITY_CONFIG = {
         'label': 'Faction',
         'plural': 'Factions',
         'fields': [('Alignment', 'alignment'), ('Leader', 'leader')],
+        'relations': [
+            ('Locations', 'locations', 'location'),
+            ('Characters', 'characters', 'character'),
+            ('Monsters', 'monsters', 'monster'),
+            ('Items', 'items', 'item'),
+        ],
     },
     'monster': {
         'model': Monster,
@@ -33,6 +44,11 @@ ENTITY_CONFIG = {
         'label': 'Monster',
         'plural': 'Monsters',
         'fields': [('Species', 'species'), ('Threat Level', 'threat_level'), ('Habitat', 'habitat')],
+        'relations': [
+            ('Locations', 'locations', 'location'),
+            ('Factions', 'factions', 'faction'),
+            ('Items', 'items', 'item'),
+        ],
     },
     'item': {
         'model': Item,
@@ -40,6 +56,12 @@ ENTITY_CONFIG = {
         'label': 'Item',
         'plural': 'Items',
         'fields': [('Type', 'item_type'), ('Rarity', 'rarity')],
+        'relations': [
+            ('Characters', 'characters', 'character'),
+            ('Locations', 'locations', 'location'),
+            ('Factions', 'factions', 'faction'),
+            ('Monsters', 'monsters', 'monster'),
+        ],
     },
 }
 
@@ -160,11 +182,18 @@ def universe_delete(request, pk):
 @creator_required
 def character_detail(request, pk):
     character = get_object_or_404(
-        Character.objects.select_related('universe'),
+        Character.objects.select_related('universe').prefetch_related('factions', 'items'),
         pk=pk,
         universe__creator=request.user,
     )
-    return render(request, 'lore/character_detail.html', {'character': character})
+    relations = [
+        ('Factions', 'faction', character.factions.all().order_by('name')),
+        ('Items', 'item', character.items.all().order_by('name')),
+    ]
+    return render(request, 'lore/character_detail.html', {
+        'character': character,
+        'relations': relations,
+    })
 
 
 @login_required
@@ -178,6 +207,7 @@ def character_create(request, universe_pk):
                 character = form.save(commit=False)
                 character.universe = universe
                 character.save()
+                form.save_m2m()
             messages.success(request, f"Character '{character.name}' added to '{universe.name}'!")
             return redirect('universe_detail', pk=universe.pk)
         else:
@@ -252,11 +282,16 @@ def entity_detail(request, entity_type, pk):
         for label, field_name in config['fields']
         if getattr(entity, field_name)
     ]
+    relations = [
+        (rel_label, target_type, getattr(entity, attr_name).all().order_by('name'))
+        for rel_label, attr_name, target_type in config['relations']
+    ]
     return render(request, 'lore/entity_detail.html', {
         'entity': entity,
         'entity_type': entity_type,
         'entity_label': config['label'],
         'details': details,
+        'relations': relations,
     })
 
 
@@ -274,6 +309,7 @@ def entity_create(request, universe_pk, entity_type):
                 entity = form.save(commit=False)
                 entity.universe = universe
                 entity.save()
+                form.save_m2m()
             messages.success(request, f"{config['label']} '{entity.name}' added to '{universe.name}'!")
             return redirect('universe_detail', pk=universe.pk)
         else:

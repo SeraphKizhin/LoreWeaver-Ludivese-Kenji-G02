@@ -1,13 +1,90 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
-    <h2>Creator Dashboard</h2>
-    <p>Welcome, {{ user.username }}. Manage your LoreWeaver universes and entities here.</p>
-    <!-- Creator specific tools will go here -->
+<div class="content-card">
+    <div class="header-row">
+        <div>
+            <span class="badge">Creator Workspace</span>
+            <h2 style="margin: 0.25rem 0 0 0;">Welcome back, {{ user.username }}</h2>
+            <p style="color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Manage your universes, track lore entities, and share feedback with the team.
+            </p>
+        </div>
+        <div class="action-bar" style="margin-top: 0;">
+            <a href="{% url 'universe_create' %}" class="btn">+ New Universe</a>
+            <a href="{% url 'universe_list' %}" class="btn btn-secondary">Manage My Universes</a>
+            <a href="{% url 'feedback_create' %}" class="btn btn-secondary">Send Feedback / Suggestion</a>
+        </div>
+    </div>
 
-    <a href="{% url 'universe_list' %}">Manage My Universes</a>
-    
-    <form method="POST" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Log Out</button>
-    </form>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.universes }}</div>
+            <div class="stat-label">Universes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.characters }}</div>
+            <div class="stat-label">Characters</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.locations }}</div>
+            <div class="stat-label">Locations</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.factions }}</div>
+            <div class="stat-label">Factions</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.monsters }}</div>
+            <div class="stat-label">Monsters</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.items }}</div>
+            <div class="stat-label">Items</div>
+        </div>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="header-row">
+        <h3 style="margin: 0;">Recent Universes</h3>
+        <a href="{% url 'universe_list' %}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+
+    <div class="features">
+        {% for u in recent_universes %}
+            <div class="feature-card">
+                <h4 style="margin-top: 0;">{{ u.name }}</h4>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    {{ u.description|default:"No description yet."|truncatewords:20 }}
+                </p>
+                <a href="{% url 'universe_detail' u.pk %}" class="btn btn-sm">Open Universe</a>
+            </div>
+        {% empty %}
+            <p style="color: var(--text-muted);">
+                You haven't created a universe yet. Click <strong>+ New Universe</strong> above to start worldbuilding!
+            </p>
+        {% endfor %}
+    </div>
+</div>
+
+{% if my_feedback %}
+<div class="content-card">
+    <div class="header-row">
+        <h3 style="margin: 0;">Your Recent Feedback</h3>
+        <a href="{% url 'feedback_create' %}" class="btn btn-secondary btn-sm">+ Submit New</a>
+    </div>
+    {% for fb in my_feedback %}
+        <div class="feedback-card">
+            <div class="header-row" style="margin-bottom: 0.35rem;">
+                <strong>{{ fb.subject }}</strong>
+                <div>
+                    <span class="badge">{{ fb.get_category_display }}</span>
+                    <span class="badge badge-{{ fb.status }}">{{ fb.get_status_display }}</span>
+                </div>
+            </div>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">{{ fb.message|truncatewords:25 }}</p>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

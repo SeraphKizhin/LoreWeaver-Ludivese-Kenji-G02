@@ -1,11 +1,74 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
-    <h2>Admin Dashboard</h2>
-    <p>Welcome, {{ user.username }}. You have System Admin privileges.</p>
-    <!-- Admin specific tools will go here -->
-    
-    <form method="POST" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Log Out</button>
-    </form>
+<div class="content-card">
+    <div class="header-row">
+        <div>
+            <span class="badge">System Administration</span>
+            <h2 style="margin: 0.25rem 0 0 0;">Admin Dashboard</h2>
+            <p style="color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Welcome, {{ user.username }}. Monitor LoreWeaver activity and review Creator feedback.
+            </p>
+        </div>
+        <a href="/admin/" class="btn btn-secondary btn-sm">Django Admin Panel</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ platform_stats.total_users }}</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ platform_stats.creators }}</div>
+            <div class="stat-label">Creators</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ platform_stats.universes }}</div>
+            <div class="stat-label">Universes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ platform_stats.new_feedback }}</div>
+            <div class="stat-label">New Feedback</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ platform_stats.total_feedback }}</div>
+            <div class="stat-label">Total Feedback</div>
+        </div>
+    </div>
+</div>
+
+<div class="content-card">
+    <h3 style="margin-top: 0;">Creator Feedback &amp; Suggestions</h3>
+
+    {% for fb in feedbacks %}
+        <div class="feedback-card">
+            <div class="header-row" style="margin-bottom: 0.5rem;">
+                <div>
+                    <strong style="font-size: 1.05rem;">{{ fb.subject }}</strong>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                        Submitted by <strong>{{ fb.creator.username }}</strong> &middot; {{ fb.created_at|date:"M d, Y H:i" }}
+                    </div>
+                </div>
+                <div>
+                    <span class="badge">{{ fb.get_category_display }}</span>
+                    <span class="badge badge-{{ fb.status }}">{{ fb.get_status_display }}</span>
+                </div>
+            </div>
+
+            <p style="white-space: pre-line; margin: 0.5rem 0 1rem 0;">{{ fb.message }}</p>
+
+            <form method="POST" action="{% url 'feedback_update_status' fb.pk %}" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                {% csrf_token %}
+                <label style="font-size: 0.85rem; color: var(--text-muted);">Update Status:</label>
+                <select name="status" style="width: auto; margin-top: 0; padding: 0.3rem 0.5rem;">
+                    <option value="new" {% if fb.status == 'new' %}selected{% endif %}>New</option>
+                    <option value="reviewed" {% if fb.status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                    <option value="resolved" {% if fb.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+                <button type="submit" class="btn btn-sm">Save Status</button>
+            </form>
+        </div>
+    {% empty %}
+        <p style="color: var(--text-muted);">No feedback or suggestions have been submitted yet.</p>
+    {% endfor %}
+</div>
 {% endblock %}

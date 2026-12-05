@@ -1,0 +1,27 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <div class="detail-hero">
+        {% if entity.image_data %}
+            <img src="{{ entity.image_data }}" alt="{{ entity.name }}" class="detail-image">
+        {% endif %}
+        <div style="flex: 1; min-width: 240px;">
+            <span class="badge">{{ entity_label }}</span>
+            <h2 style="margin-top: 0.5rem;">{{ entity.name }}</h2>
+
+            {% for label, value in details %}
+                <p><strong>{{ label }}:</strong> {{ value }}</p>
+            {% endfor %}
+
+            <p><strong>Universe:</strong> <a href="{% url 'universe_detail' entity.universe.pk %}">{{ entity.universe.name }}</a></p>
+            <p style="white-space: pre-line;">{{ entity.description|default:"No description provided." }}</p>
+
+            <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
+                <a href="{% url 'entity_update' entity_type entity.pk %}" class="btn btn-sm">Edit</a>
+                <a href="{% url 'entity_delete' entity_type entity.pk %}" class="btn btn-danger btn-sm">Delete</a>
+                <a href="{% url 'universe_detail' entity.universe.pk %}" class="btn btn-secondary btn-sm">Back to Universe</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

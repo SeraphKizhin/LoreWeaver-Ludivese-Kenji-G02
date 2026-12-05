@@ -1,34 +1,172 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
 <div class="content-card">
-    <h2>{{ universe.name }}</h2>
-    <p>{{ universe.description|default:"No description provided." }}</p>
-    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-        <a href="{% url 'universe_update' universe.pk %}" class="btn btn-secondary">Edit Universe</a>
-        <a href="{% url 'universe_delete' universe.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete Universe</a>
-        <a href="{% url 'universe_list' %}" class="btn btn-secondary">All Universes</a>
+    <div class="header-row">
+        <div>
+            <h2 style="margin: 0;">{{ universe.name }}</h2>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">
+                {{ universe.description|default:"No description provided." }}
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{% url 'universe_update' universe.pk %}" class="btn btn-secondary btn-sm">Edit Universe</a>
+            <a href="{% url 'universe_delete' universe.pk %}" class="btn btn-danger btn-sm">Delete</a>
+        </div>
+    </div>
+
+    <div class="tab-bar">
+        <button type="button" class="tab-btn active" onclick="showTab('characters', this)">Characters ({{ characters.count }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('locations', this)">Locations ({{ locations.count }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('factions', this)">Factions ({{ factions.count }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('monsters', this)">Monsters ({{ monsters.count }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('items', this)">Items ({{ items.count }})</button>
+    </div>
+
+    <div id="tab-characters" class="tab-panel">
+        <div class="header-row">
+            <h3 style="margin: 0;">Characters</h3>
+            <a href="{% url 'character_create' universe.pk %}" class="btn btn-sm">+ Add Character</a>
+        </div>
+        <div class="entity-grid">
+            {% for c in characters %}
+            <div class="entity-card">
+                {% if c.image_data %}
+                    <img src="{{ c.image_data }}" alt="{{ c.name }}" class="entity-thumb">
+                {% else %}
+                    <div class="entity-placeholder">{{ c.name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="entity-card-body">
+                    <div>
+                        <h4>{{ c.name }}</h4>
+                        <div class="entity-meta">{{ c.role|default:"Character" }}</div>
+                    </div>
+                    <a href="{% url 'character_detail' c.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">No characters yet. Click "+ Add Character" to create one.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="tab-locations" class="tab-panel" style="display: none;">
+        <div class="header-row">
+            <h3 style="margin: 0;">Locations</h3>
+            <a href="{% url 'entity_create' universe.pk 'location' %}" class="btn btn-sm">+ Add Location</a>
+        </div>
+        <div class="entity-grid">
+            {% for loc in locations %}
+            <div class="entity-card">
+                {% if loc.image_data %}
+                    <img src="{{ loc.image_data }}" alt="{{ loc.name }}" class="entity-thumb">
+                {% else %}
+                    <div class="entity-placeholder">{{ loc.name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="entity-card-body">
+                    <div>
+                        <h4>{{ loc.name }}</h4>
+                        <div class="entity-meta">{{ loc.region|default:"Location" }}</div>
+                    </div>
+                    <a href="{% url 'entity_detail' 'location' loc.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">No locations yet. Click "+ Add Location" to create one.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="tab-factions" class="tab-panel" style="display: none;">
+        <div class="header-row">
+            <h3 style="margin: 0;">Factions</h3>
+            <a href="{% url 'entity_create' universe.pk 'faction' %}" class="btn btn-sm">+ Add Faction</a>
+        </div>
+        <div class="entity-grid">
+            {% for f in factions %}
+            <div class="entity-card">
+                {% if f.image_data %}
+                    <img src="{{ f.image_data }}" alt="{{ f.name }}" class="entity-thumb">
+                {% else %}
+                    <div class="entity-placeholder">{{ f.name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="entity-card-body">
+                    <div>
+                        <h4>{{ f.name }}</h4>
+                        <div class="entity-meta">{{ f.alignment|default:"Faction" }}</div>
+                    </div>
+                    <a href="{% url 'entity_detail' 'faction' f.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">No factions yet. Click "+ Add Faction" to create one.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="tab-monsters" class="tab-panel" style="display: none;">
+        <div class="header-row">
+            <h3 style="margin: 0;">Monsters</h3>
+            <a href="{% url 'entity_create' universe.pk 'monster' %}" class="btn btn-sm">+ Add Monster</a>
+        </div>
+        <div class="entity-grid">
+            {% for m in monsters %}
+            <div class="entity-card">
+                {% if m.image_data %}
+                    <img src="{{ m.image_data }}" alt="{{ m.name }}" class="entity-thumb">
+                {% else %}
+                    <div class="entity-placeholder">{{ m.name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="entity-card-body">
+                    <div>
+                        <h4>{{ m.name }}</h4>
+                        <div class="entity-meta">{{ m.species|default:"Monster" }} &middot; Threat: {{ m.threat_level }}</div>
+                    </div>
+                    <a href="{% url 'entity_detail' 'monster' m.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">No monsters yet. Click "+ Add Monster" to create one.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="tab-items" class="tab-panel" style="display: none;">
+        <div class="header-row">
+            <h3 style="margin: 0;">Items</h3>
+            <a href="{% url 'entity_create' universe.pk 'item' %}" class="btn btn-sm">+ Add Item</a>
+        </div>
+        <div class="entity-grid">
+            {% for it in items %}
+            <div class="entity-card">
+                {% if it.image_data %}
+                    <img src="{{ it.image_data }}" alt="{{ it.name }}" class="entity-thumb">
+                {% else %}
+                    <div class="entity-placeholder">{{ it.name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="entity-card-body">
+                    <div>
+                        <h4>{{ it.name }}</h4>
+                        <div class="entity-meta">{{ it.item_type|default:"Item" }} &middot; {{ it.rarity }}</div>
+                    </div>
+                    <a href="{% url 'entity_detail' 'item' it.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">No items yet. Click "+ Add Item" to create one.</p>
+            {% endfor %}
+        </div>
     </div>
 
     <hr>
-
-    <h3>Characters</h3>
-    <a href="{% url 'character_create' universe.pk %}" class="btn">Add Character</a>
-
-    <ul style="margin-top: 1rem;">
-        {% for character in characters %}
-            <li>
-                <strong><a href="{% url 'character_detail' character.pk %}">{{ character.name }}</a></strong>
-                {% if character.role %}<span style="color: var(--text-muted);"> — {{ character.role }}</span>{% endif %}
-                <p>{{ character.description|truncatewords:20|default:"No description yet." }}</p>
-                <div style="display: flex; gap: 0.5rem;">
-                    <a href="{% url 'character_detail' character.pk %}" class="btn">View</a>
-                    <a href="{% url 'character_update' character.pk %}" class="btn btn-secondary">Edit</a>
-                    <a href="{% url 'character_delete' character.pk %}" class="btn btn-secondary" style="color: #DC2626; border-color: #FCA5A5;">Delete</a>
-                </div>
-            </li>
-        {% empty %}
-            <li>No characters in this universe yet.</li>
-        {% endfor %}
-    </ul>
+    <a href="{% url 'universe_list' %}" class="btn btn-secondary btn-sm">&larr; Back to My Universes</a>
 </div>
+
+<script>
+function showTab(tabName, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).style.display = 'block';
+    btn.classList.add('active');
+}
+</script>
 {% endblock %}

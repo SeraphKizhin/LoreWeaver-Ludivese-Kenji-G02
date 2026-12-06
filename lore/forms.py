@@ -354,7 +354,6 @@ class HistoryForm(BaseLoreEntityForm):
             instance.save()
         return instance
 
-
 class CustomCategoryForm(forms.ModelForm):
     selected_fields = forms.MultipleChoiceField(
         choices=CUSTOM_FIELD_CHOICES,
@@ -381,6 +380,14 @@ class CustomCategoryForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.universe = kwargs.pop('universe', None)
         super().__init__(*args, **kwargs)
+        choices = list(CUSTOM_RELATION_CHOICES)
+        if self.universe:
+            existing_cats = CustomCategory.objects.filter(universe=self.universe).order_by('name')
+            if self.instance.pk:
+                existing_cats = existing_cats.exclude(pk=self.instance.pk)
+            for cat in existing_cats:
+                choices.append((f"custom:{cat.pk}", f"{cat.name} (Custom)"))
+        self.fields['selected_relations'].choices = choices
 
     def clean_name(self):
         name = self.cleaned_data.get('name', '').strip()
@@ -437,8 +444,8 @@ class CustomEntryForm(BaseLoreEntityForm):
         self.category = kwargs.pop('category')
         kwargs['universe'] = self.category.universe
         super().__init__(*args, **kwargs)
+        self.custom_relation_fields = []
 
-        # Dynamically add custom fillable fields
         existing_values = self.instance.field_values if (self.instance and self.instance.pk) else {}
         for idx, field_label in enumerate(self.category.fields_config):
             key = f"custom_field_{idx}"
@@ -450,7 +457,6 @@ class CustomEntryForm(BaseLoreEntityForm):
                 widget=forms.Textarea(attrs={'rows': 3}) if is_long else forms.TextInput()
             )
 
-        # Keep only the relations enabled for this CustomCategory
         enabled_relations = set(self.category.relations_config)
         for rel_key, (model_field, model_cls) in self.RELATION_FIELD_MAP.items():
             if rel_key in enabled_relations:
@@ -459,6 +465,25 @@ class CustomEntryForm(BaseLoreEntityForm):
                 ).order_by('name')
             else:
                 self.fields.pop(model_field, None)
+
+        for rel_key in self.category.relations_config:
+            if rel_key.startswith('custom:'):
+                target_cat_pk = int(rel_key.split(':', 1)[1])
+                target_cat = CustomCategory.objects.filter(pk=target_cat_pk, universe=self.universe).first()
+                if target_cat:
+                    field_name = f"custom_rel_{target_cat.pk}"
+                    qs = CustomEntry.objects.filter(category=target_cat).order_by('name')
+                    if self.instance and self.instance.pk:
+                        qs = qs.exclude(pk=self.instance.pk)
+                    self.fields[field_name] = forms.ModelMultipleChoiceField(
+                        queryset=qs,
+                        required=False,
+                        widget=forms.CheckboxSelectMultiple(attrs={'class': 'relation-checkboxes'}),
+                        label=target_cat.name,
+                    )
+                    if self.instance and self.instance.pk:
+                        self.fields[field_name].initial = self.instance.related_custom_entries.filter(category=target_cat)
+                    self.custom_relation_fields.append((field_name, target_cat))
 
     def clean_name(self):
         name = self.cleaned_data.get('name', '').strip()
@@ -470,6 +495,14 @@ class CustomEntryForm(BaseLoreEntityForm):
         if qs.exists():
             raise forms.ValidationError(f"An entry with this name already exists in {self.category.name}.")
         return name
+
+    def _save_reverse_m2m(self, instance):
+        for field_name, target_cat in self.custom_relation_fields:
+            selected = list(self.cleaned_data.get(field_name, []))
+            existing_in_cat = instance.related_custom_entries.filter(category=target_cat)
+            instance.related_custom_entries.remove(*existing_in_cat)
+            if selected:
+                instance.related_custom_entries.add(*selected)
 
     def save(self, commit=True):
         instance = super().save(commit=False)

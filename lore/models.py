@@ -258,6 +258,7 @@ class CustomEntry(models.Model):
     items = models.ManyToManyField('Item', blank=True, related_name='custom_entries')
     races = models.ManyToManyField('Race', blank=True, related_name='custom_entries')
     histories = models.ManyToManyField('History', blank=True, related_name='custom_entries')
+    related_custom_entries = models.ManyToManyField('self', symmetrical=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

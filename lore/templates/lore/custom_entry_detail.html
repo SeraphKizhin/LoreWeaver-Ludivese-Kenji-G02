@@ -24,11 +24,11 @@
                         {% for obj in rel_items %}
                             {% if target_type == 'character' %}
                                 <a href="{% url 'character_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% elif target_type == 'custom' %}
+                                <a href="{% url 'custom_entry_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
                             {% else %}
                                 <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
                             {% endif %}
-                        {% empty %}
-                            <span style="color: var(--text-muted);">None</span>
                         {% endfor %}
                     </div>
                 {% endfor %}

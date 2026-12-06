@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
+from collections import defaultdict
 from .models import (
     Universe, Character, Location, Faction, Monster, Item,
     Race, History, CustomCategory, CustomEntry
@@ -14,7 +15,6 @@ from .forms import (
     MonsterForm, ItemForm, RaceForm, HistoryForm,
     CustomCategoryForm, CustomEntryForm
 )
-
 
 ENTITY_CONFIG = {
     'location': {
@@ -89,6 +89,17 @@ ENTITY_CONFIG = {
     },
 }
 
+def get_custom_relations_for(obj, is_custom_entry=False):
+    """Groups connected CustomEntry objects by their CustomCategory name."""
+    grouped = defaultdict(list)
+    qs = (
+        obj.related_custom_entries.select_related('category').order_by('category__name', 'name')
+        if is_custom_entry
+        else obj.custom_entries.select_related('category').order_by('category__name', 'name')
+    )
+    for entry in qs:
+        grouped[entry.category.name].append(entry)
+    return [(cat_name, 'custom', entries) for cat_name, entries in grouped.items()]
 
 def get_entity_config(entity_type):
     config = ENTITY_CONFIG.get(entity_type)
@@ -248,7 +259,6 @@ def custom_category_create(request, universe_pk):
         'universe': universe,
     })
 
-
 @login_required
 @creator_required
 def custom_category_delete(request, pk):
@@ -257,28 +267,34 @@ def custom_category_delete(request, pk):
         pk=pk,
         universe__creator=request.user,
     )
-    universe_pk = category.universe.pk
+    universe = category.universe
+
     if request.method == 'POST':
         with transaction.atomic():
             cat_name = category.name
             category.delete()
-        messages.success(request, f"Custom category '{cat_name}' was deleted.")
-        return redirect('universe_detail', pk=universe_pk)
+        messages.success(request, f"Custom category '{cat_name}' was removed.")
+        return redirect('universe_detail', pk=universe.pk)
 
-    return render(request, 'lore/custom_category_delete.html', {'category': category})
+    return render(request, 'lore/custom_category_delete.html', {
+        'category': category,
+        'universe': universe,
+    })
 
 @login_required
 @creator_required
 def character_detail(request, pk):
     character = get_object_or_404(
-        Character.objects.select_related('universe').prefetch_related('factions', 'items'),
+        Character.objects.select_related('universe').prefetch_related('factions', 'items', 'custom_entries__category'),
         pk=pk,
         universe__creator=request.user,
     )
-    relations = [
-        ('Factions', 'faction', character.factions.all().order_by('name')),
-        ('Items', 'item', character.items.all().order_by('name')),
-    ]
+    raw_relations = [
+        ('Factions', 'faction', list(character.factions.all().order_by('name'))),
+        ('Items', 'item', list(character.items.all().order_by('name'))),
+    ] + get_custom_relations_for(character)
+
+    relations = [r for r in raw_relations if r[2]]
     return render(request, 'lore/character_detail.html', {
         'character': character,
         'relations': relations,
@@ -370,16 +386,15 @@ def entity_detail(request, entity_type, pk):
 
     if entity_type == 'history':
         target = entity.get_connected_target()
-        if target:
-            target_type, target_label, target_obj = target
-            relations = [(f'Connected {target_label}', target_type, [target_obj])]
-        else:
-            relations = [('Connected Entity', 'none', [])]
+        raw_relations = [(f'Connected {target[1]}', target[0], [target[2]])] if target else []
     else:
-        relations = [
-            (rel_label, target_type, getattr(entity, attr_name).all().order_by('name'))
+        raw_relations = [
+            (rel_label, target_type, list(getattr(entity, attr_name).all().order_by('name')))
             for rel_label, attr_name, target_type in config['relations']
         ]
+
+    raw_relations += get_custom_relations_for(entity)
+    relations = [r for r in raw_relations if r[2]]
 
     return render(request, 'lore/entity_detail.html', {
         'entity': entity,
@@ -487,7 +502,6 @@ CUSTOM_RELATION_DISPLAY = [
     ('history', 'Histories', 'histories'),
 ]
 
-
 @login_required
 @creator_required
 def custom_entry_detail(request, pk):
@@ -502,11 +516,13 @@ def custom_entry_detail(request, pk):
         if entry.field_values.get(label, '')
     ]
     enabled_relations = set(entry.category.relations_config)
-    relations = [
-        (rel_label, rel_key, getattr(entry, attr_name).all().order_by('name'))
+    raw_relations = [
+        (rel_label, rel_key, list(getattr(entry, attr_name).all().order_by('name')))
         for rel_key, rel_label, attr_name in CUSTOM_RELATION_DISPLAY
         if rel_key in enabled_relations
-    ]
+    ] + get_custom_relations_for(entry, is_custom_entry=True)
+
+    relations = [r for r in raw_relations if r[2]]
     return render(request, 'lore/custom_entry_detail.html', {
         'entry': entry,
         'category': entry.category,
@@ -514,7 +530,6 @@ def custom_entry_detail(request, pk):
         'details': details,
         'relations': relations,
     })
-
 
 @login_required
 @creator_required
@@ -580,19 +595,52 @@ def custom_entry_update(request, pk):
 @creator_required
 def custom_entry_delete(request, pk):
     entry = get_object_or_404(
-        CustomEntry.objects.select_related('category__universe'),
+        CustomEntry.objects.select_related('category', 'category__universe'),
         pk=pk,
         category__universe__creator=request.user,
     )
-    universe_pk = entry.category.universe.pk
+    universe = entry.category.universe
+    category = entry.category
+
     if request.method == 'POST':
         with transaction.atomic():
             entry_name = entry.name
             entry.delete()
-        messages.success(request, f"'{entry_name}' was deleted.")
-        return redirect('universe_detail', pk=universe_pk)
+        messages.success(request, f"{category.name} '{entry_name}' was deleted.")
+        return redirect('universe_detail', pk=universe.pk)
 
     return render(request, 'lore/custom_entry_delete.html', {
         'entry': entry,
-        'category': entry.category,
+        'category': category,
+        'universe': universe,
+    })
+
+@login_required
+@creator_required
+def remove_optional_module(request, universe_pk, module_name):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    module_labels = {
+        'history': 'History',
+        'race': 'Race',
+    }
+    if module_name not in module_labels:
+        return redirect('universe_detail', pk=universe.pk)
+
+    module_label = module_labels[module_name]
+
+    if request.method == 'POST':
+        with transaction.atomic():
+            if module_name == 'history':
+                universe.enable_history = False
+                universe.save(update_fields=['enable_history'])
+            elif module_name == 'race':
+                universe.enable_race = False
+                universe.save(update_fields=['enable_race'])
+        messages.success(request, f"{module_label} tab removed from this Universe.")
+        return redirect('universe_detail', pk=universe.pk)
+
+    return render(request, 'lore/optional_module_delete.html', {
+        'universe': universe,
+        'module_name': module_name,
+        'module_label': module_label,
     })

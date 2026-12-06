@@ -15,19 +15,25 @@
             <p><strong>Universe:</strong> <a href="{% url 'universe_detail' character.universe.pk %}">{{ character.universe.name }}</a></p>
             <p style="white-space: pre-line;">{{ character.description|default:"No description provided." }}</p>
 
+            {% if relations %}
             <div class="relation-section">
                 <h3 style="margin-top: 0;">Connected Lore</h3>
                 {% for rel_label, target_type, rel_items in relations %}
                     <div class="relation-group">
                         <strong>{{ rel_label }}:</strong>
                         {% for obj in rel_items %}
-                            <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
-                        {% empty %}
-                            <span style="color: var(--text-muted);">None</span>
+                            {% if target_type == 'character' %}
+                                <a href="{% url 'character_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% elif target_type == 'custom' %}
+                                <a href="{% url 'custom_entry_detail' obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% else %}
+                                <a href="{% url 'entity_detail' target_type obj.pk %}" class="relation-pill">{{ obj.name }}</a>
+                            {% endif %}
                         {% endfor %}
                     </div>
                 {% endfor %}
             </div>
+            {% endif %}
 
             <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
                 <a href="{% url 'character_update' character.pk %}" class="btn btn-sm">Edit</a>

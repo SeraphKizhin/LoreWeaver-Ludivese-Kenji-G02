@@ -86,15 +86,52 @@ WSGI_APPLICATION = 'loreweaver_core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
+import psycopg
+
+SQLITE_DB = {
+    'ENGINE': 'django.db.backends.sqlite3',
+    'NAME': BASE_DIR / 'db.sqlite3',
+}
+
+def get_default_database():
+    if 'test' in sys.argv:
+        return {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'test_db.sqlite3',
+        }
+
+    db_host = os.getenv('DB_HOST')
+    if not db_host:
+        print("⚠️  DB_HOST not set. Falling back to local SQLite.")
+        return SQLITE_DB
+
+    pg_config = {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('DB_NAME'),
-        'USER': os.getenv('DB_USER'),
-        'PASSWORD': os.getenv('DB_PASSWORD'),
-        'HOST': os.getenv('DB_HOST'),
-        'PORT': os.getenv('DB_PORT'),
+        'NAME': os.getenv('DB_NAME', 'postgres'),
+        'USER': os.getenv('DB_USER', 'postgres'),
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
+        'HOST': db_host,
+        'PORT': os.getenv('DB_PORT', '6543'),
+        'OPTIONS': {'connect_timeout': 3},
     }
+
+    try:
+        conn = psycopg.connect(
+            dbname=pg_config['NAME'],
+            user=pg_config['USER'],
+            password=pg_config['PASSWORD'],
+            host=pg_config['HOST'],
+            port=pg_config['PORT'],
+            connect_timeout=3,
+        )
+        conn.close()
+        return pg_config
+    except Exception as e:
+        print(f"⚠️  PostgreSQL unavailable ({e}). Falling back to local SQLite.")
+        return SQLITE_DB
+
+DATABASES = {
+    'default': get_default_database()
 }
 
 if 'test' in sys.argv:

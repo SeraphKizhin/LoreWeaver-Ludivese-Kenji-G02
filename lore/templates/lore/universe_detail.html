@@ -35,7 +35,6 @@
 
         <a href="{% url 'universe_add_module' universe.pk %}" class="btn btn-secondary btn-sm" style="border: 1px dashed var(--primary); color: var(--primary); margin-left: auto;">Add +</a>
     </div>
-
     <div id="tab-characters" class="tab-panel">
         <div class="header-row">
             <h3 style="margin: 0;">Characters</h3>
@@ -62,7 +61,6 @@
             {% endfor %}
         </div>
     </div>
-
     <div id="tab-locations" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">Locations</h3>
@@ -89,7 +87,6 @@
             {% endfor %}
         </div>
     </div>
-
     <div id="tab-factions" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">Factions</h3>
@@ -116,7 +113,6 @@
             {% endfor %}
         </div>
     </div>
-
     <div id="tab-monsters" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">Monsters</h3>
@@ -143,7 +139,6 @@
             {% endfor %}
         </div>
     </div>
-
     <div id="tab-items" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">Items</h3>
@@ -170,12 +165,14 @@
             {% endfor %}
         </div>
     </div>
-
     {% if universe.enable_history %}
     <div id="tab-histories" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">History</h3>
-            <a href="{% url 'entity_create' universe.pk 'history' %}" class="btn btn-sm">+ Add History</a>
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="{% url 'entity_create' universe.pk 'history' %}" class="btn btn-sm">+ Add History</a>
+                <a href="{% url 'remove_optional_module' universe.pk 'history' %}" class="btn btn-danger btn-sm">Remove Tab</a>
+            </div>
         </div>
         <div class="entity-grid">
             {% for h in histories %}
@@ -199,12 +196,14 @@
         </div>
     </div>
     {% endif %}
-
     {% if universe.enable_race %}
     <div id="tab-races" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">Races</h3>
-            <a href="{% url 'entity_create' universe.pk 'race' %}" class="btn btn-sm">+ Add Race</a>
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="{% url 'entity_create' universe.pk 'race' %}" class="btn btn-sm">+ Add Race</a>
+                <a href="{% url 'remove_optional_module' universe.pk 'race' %}" class="btn btn-danger btn-sm">Remove Tab</a>
+            </div>
         </div>
         <div class="entity-grid">
             {% for r in races %}
@@ -228,14 +227,13 @@
         </div>
     </div>
     {% endif %}
-
     {% for cat in custom_categories %}
     <div id="tab-custom-{{ cat.pk }}" class="tab-panel" style="display: none;">
         <div class="header-row">
             <h3 style="margin: 0;">{{ cat.name }}</h3>
             <div style="display: flex; gap: 0.5rem;">
                 <a href="{% url 'custom_entry_create' cat.pk %}" class="btn btn-sm">+ Add {{ cat.name }}</a>
-                <a href="{% url 'custom_category_delete' cat.pk %}" class="btn btn-danger btn-sm">Delete Tab</a>
+                <a href="{% url 'custom_category_delete' cat.pk %}" class="btn btn-danger btn-sm">Remove Category</a>
             </div>
         </div>
         <div class="entity-grid">

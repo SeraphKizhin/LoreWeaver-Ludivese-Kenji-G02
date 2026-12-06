@@ -1,0 +1,12 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Remove Custom Category</h2>
+    <p>Are you sure you want to remove <strong>{{ category.name }}</strong> and all of its entries from <strong>{{ universe.name }}</strong>?</p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, Remove Category</button>
+        <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

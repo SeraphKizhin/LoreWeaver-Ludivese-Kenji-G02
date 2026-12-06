@@ -11,6 +11,7 @@ urlpatterns = [
     path('universes/<int:universe_pk>/enable/<str:module_name>/', views.universe_enable_module, name='universe_enable_module'),
     path('universes/<int:universe_pk>/custom-categories/new/', views.custom_category_create, name='custom_category_create'),
     path('custom-categories/<int:pk>/delete/', views.custom_category_delete, name='custom_category_delete'),
+    path('universes/<int:universe_pk>/modules/<str:module_name>/remove/', views.remove_optional_module, name='remove_optional_module'),
     path('custom-categories/<int:category_pk>/entries/new/', views.custom_entry_create, name='custom_entry_create'),
     path('custom-entries/<int:pk>/', views.custom_entry_detail, name='custom_entry_detail'),
     path('custom-entries/<int:pk>/edit/', views.custom_entry_update, name='custom_entry_update'),

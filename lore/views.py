@@ -248,7 +248,6 @@ def custom_category_create(request, universe_pk):
         'universe': universe,
     })
 
-
 @login_required
 @creator_required
 def custom_category_delete(request, pk):
@@ -257,15 +256,19 @@ def custom_category_delete(request, pk):
         pk=pk,
         universe__creator=request.user,
     )
-    universe_pk = category.universe.pk
+    universe = category.universe
+
     if request.method == 'POST':
         with transaction.atomic():
             cat_name = category.name
             category.delete()
-        messages.success(request, f"Custom category '{cat_name}' was deleted.")
-        return redirect('universe_detail', pk=universe_pk)
+        messages.success(request, f"Custom category '{cat_name}' was removed.")
+        return redirect('universe_detail', pk=universe.pk)
 
-    return render(request, 'lore/custom_category_delete.html', {'category': category})
+    return render(request, 'lore/custom_category_delete.html', {
+        'category': category,
+        'universe': universe,
+    })
 
 @login_required
 @creator_required
@@ -580,19 +583,38 @@ def custom_entry_update(request, pk):
 @creator_required
 def custom_entry_delete(request, pk):
     entry = get_object_or_404(
-        CustomEntry.objects.select_related('category__universe'),
+        CustomEntry.objects.select_related('category', 'category__universe'),
         pk=pk,
         category__universe__creator=request.user,
     )
-    universe_pk = entry.category.universe.pk
+    universe = entry.category.universe
+    category = entry.category
+
     if request.method == 'POST':
         with transaction.atomic():
             entry_name = entry.name
             entry.delete()
-        messages.success(request, f"'{entry_name}' was deleted.")
-        return redirect('universe_detail', pk=universe_pk)
+        messages.success(request, f"{category.name} '{entry_name}' was deleted.")
+        return redirect('universe_detail', pk=universe.pk)
 
     return render(request, 'lore/custom_entry_delete.html', {
         'entry': entry,
-        'category': entry.category,
+        'category': category,
+        'universe': universe,
     })
+
+@login_required
+@creator_required
+def remove_optional_module(request, universe_pk, module_name):
+    universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    if request.method == 'POST':
+        with transaction.atomic():
+            if module_name == 'history':
+                universe.enable_history = False
+                universe.save(update_fields=['enable_history'])
+                messages.success(request, "History tab removed from this Universe.")
+            elif module_name == 'race':
+                universe.enable_race = False
+                universe.save(update_fields=['enable_race'])
+                messages.success(request, "Race tab removed from this Universe.")
+    return redirect('universe_detail', pk=universe.pk)

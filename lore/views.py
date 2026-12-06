@@ -607,14 +607,28 @@ def custom_entry_delete(request, pk):
 @creator_required
 def remove_optional_module(request, universe_pk, module_name):
     universe = get_object_or_404(Universe, pk=universe_pk, creator=request.user)
+    module_labels = {
+        'history': 'History',
+        'race': 'Race',
+    }
+    if module_name not in module_labels:
+        return redirect('universe_detail', pk=universe.pk)
+
+    module_label = module_labels[module_name]
+
     if request.method == 'POST':
         with transaction.atomic():
             if module_name == 'history':
                 universe.enable_history = False
                 universe.save(update_fields=['enable_history'])
-                messages.success(request, "History tab removed from this Universe.")
             elif module_name == 'race':
                 universe.enable_race = False
                 universe.save(update_fields=['enable_race'])
-                messages.success(request, "Race tab removed from this Universe.")
-    return redirect('universe_detail', pk=universe.pk)
+        messages.success(request, f"{module_label} tab removed from this Universe.")
+        return redirect('universe_detail', pk=universe.pk)
+
+    return render(request, 'lore/optional_module_delete.html', {
+        'universe': universe,
+        'module_name': module_name,
+        'module_label': module_label,
+    })

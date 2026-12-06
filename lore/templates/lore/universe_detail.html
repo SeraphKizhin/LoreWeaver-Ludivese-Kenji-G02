@@ -171,10 +171,7 @@
             <h3 style="margin: 0;">History</h3>
             <div style="display: flex; gap: 0.5rem;">
                 <a href="{% url 'entity_create' universe.pk 'history' %}" class="btn btn-sm">+ Add History</a>
-                <form method="POST" action="{% url 'remove_optional_module' universe.pk 'history' %}" style="display: inline;" onsubmit="return confirm('Remove the History tab from this Universe?');">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-sm">Remove Tab</button>
-                </form>
+                <a href="{% url 'remove_optional_module' universe.pk 'history' %}" class="btn btn-danger btn-sm">Remove Tab</a>
             </div>
         </div>
         <div class="entity-grid">
@@ -205,10 +202,7 @@
             <h3 style="margin: 0;">Races</h3>
             <div style="display: flex; gap: 0.5rem;">
                 <a href="{% url 'entity_create' universe.pk 'race' %}" class="btn btn-sm">+ Add Race</a>
-                <form method="POST" action="{% url 'remove_optional_module' universe.pk 'race' %}" style="display: inline;" onsubmit="return confirm('Remove the Race tab from this Universe?');">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-sm">Remove Tab</button>
-                </form>
+                <a href="{% url 'remove_optional_module' universe.pk 'race' %}" class="btn btn-danger btn-sm">Remove Tab</a>
             </div>
         </div>
         <div class="entity-grid">

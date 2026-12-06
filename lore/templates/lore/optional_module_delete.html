@@ -1,0 +1,15 @@
+{% extends 'accounts/base.html' %}
+{% block content %}
+<div class="content-card">
+    <h2>Remove {{ module_label }} Tab</h2>
+    <p>Are you sure you want to remove the <strong>{{ module_label }}</strong> tab from <strong>{{ universe.name }}</strong>?</p>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">
+        You can re-enable this tab later using the <strong>Add +</strong> button.
+    </p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, Remove Tab</button>
+        <a href="{% url 'universe_detail' universe.pk %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

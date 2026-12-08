@@ -1,11 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, authenticate, logout
+from django.contrib.auth import login, authenticate, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from .forms import CustomUserCreationForm, FeedbackForm
+from .forms import CustomUserCreationForm, FeedbackForm, UserProfileForm
 from .models import CustomUser, Feedback
 from lore.models import Universe, Character, Location, Faction, Monster, Item
 
@@ -135,15 +135,48 @@ def feedback_update_status(request, pk):
             messages.success(request, f"Feedback '{fb.subject}' marked as {fb.get_status_display()}.")
     return redirect('admin_dashboard')
 
+
 @login_required
 def profile_view(request):
+    return render(request, 'accounts/profile.html')
+
+
+@login_required
+def profile_edit_view(request):
     if request.method == 'POST':
         form = UserProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
-            form.save()
-            messages.success(request, "Your profile has been updated!")
+            with transaction.atomic():
+                form.save()
+            messages.success(request, "Your profile information has been updated!")
             return redirect('profile')
+        else:
+            messages.error(request, "Please fix the errors below.")
     else:
         form = UserProfileForm(instance=request.user)
-        
-    return render(request, 'accounts/profile.html', {'form': form})
+
+    return render(request, 'accounts/profile_edit.html', {'form': form})
+
+
+@login_required
+def password_change_view(request):
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        form.fields['old_password'].label = "Current password"
+        form.fields['new_password1'].label = "New password"
+        form.fields['new_password2'].label = "Confirm new password"
+        if form.is_valid():
+            with transaction.atomic():
+                user = form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Your password has been updated!")
+            return redirect('profile')
+        else:
+            messages.error(request, "Please fix the password errors below.")
+    else:
+        form = PasswordChangeForm(request.user)
+        form.fields['old_password'].label = "Current password"
+        form.fields['new_password1'].label = "New password"
+        form.fields['new_password2'].label = "Confirm new password"
+
+    return render(request, 'accounts/password_change.html', {'form': form})

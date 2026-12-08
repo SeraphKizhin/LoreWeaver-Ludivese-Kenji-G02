@@ -1,21 +1,38 @@
 {% extends 'accounts/base.html' %}
 {% block content %}
-    <h2>My Profile</h2>
-    
-    <div>
-        {% if user.profile_photo %}
-            <img src="{{ user.profile_photo.url }}" alt="Profile Photo" width="150">
-        {% else %}
-            <p>No profile photo uploaded.</p>
-        {% endif %}
+<div class="content-card">
+    <div class="header-row">
+        <div>
+            <span class="badge">{{ user.get_role_display }} Account</span>
+            <h2 style="margin: 0.25rem 0 0 0;">My Profile</h2>
+        </div>
+        <a href="{% url 'dashboard_router' %}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
     </div>
 
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Update Profile</button>
-    </form>
-    
-    <br>
-    <a href="{% url 'dashboard_router' %}">Back to Dashboard</a>
+    <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color);">
+        {% if user.profile_photo_data %}
+            <img src="{{ user.profile_photo_data }}" alt="{{ user.username }}" style="width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);">
+        {% else %}
+            <div style="width: 96px; height: 96px; border-radius: 50%; background: var(--surface); border: 2px solid var(--primary); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 2.25rem; font-weight: bold;">
+                {{ user.username|slice:":1"|upper }}
+            </div>
+        {% endif %}
+
+        <div style="flex: 1; min-width: 220px;">
+            <p style="margin: 0 0 0.5rem 0;">
+                <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">Username</span>
+                <strong style="font-size: 1.15rem;">{{ user.username }}</strong>
+            </p>
+            <p style="margin: 0;">
+                <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">Email Address</span>
+                <strong>{{ user.email|default:"No email set" }}</strong>
+            </p>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="{% url 'profile_edit' %}" class="btn">Edit Profile Info</a>
+        <a href="{% url 'password_change' %}" class="btn btn-secondary">Change Password</a>
+    </div>
+</div>
 {% endblock %}

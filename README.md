@@ -5,7 +5,7 @@
 | Role | Username | Password |
 | :--- | :--- | :--- |
 | **Admin** | `system_admin` | `sfairabatch555a` |
-| **Creator** | `Seraph` | `AnTu7GUQfe3sL_Q ` |
+| **Creator** | `Seraph` | `AnTu7GUQfe3sL_Q` |
 
 ## Deployment Steps Followed (Render + Supabase)
 1. Provisioned a hosted PostgreSQL database on **Supabase** and obtained the Transaction Pooler credentials (`DB_HOST`, `DB_PORT=6543`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).

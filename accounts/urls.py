@@ -11,4 +11,6 @@ urlpatterns = [
     path('feedback/new/', views.feedback_create, name='feedback_create'),
     path('feedback/<int:pk>/status/', views.feedback_update_status, name='feedback_update_status'),
     path('profile/', views.profile_view, name='profile'),
+    path('profile/edit/', views.profile_edit_view, name='profile_edit'),
+    path('profile/password/', views.password_change_view, name='password_change'),
 ]
